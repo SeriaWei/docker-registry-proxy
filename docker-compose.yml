@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  registry-proxy:
+    image: registry:2
+    container_name: docker-registry-proxy
+    restart: unless-stopped
+    environment:
+      # Configure the registry to act as a pull-through cache for Docker Hub
+      REGISTRY_PROXY_REMOTEURL: https://registry-1.docker.io
+      # Optional: Use your Docker Hub credentials to avoid rate limits
+      # Set these in a .env file in the same directory as this docker-compose file
+      REGISTRY_PROXY_USERNAME: ${DOCKER_HUB_USERNAME:-}
+      REGISTRY_PROXY_PASSWORD: ${DOCKER_HUB_PASSWORD:-}
+      REGISTRY_STORAGE_DELETE_ENABLED: "true"
+      # Security headers
+      REGISTRY_HTTP_HEADERS_X_CONTENT_TYPE_OPTIONS: nosniff
+      REGISTRY_HTTP_HEADERS_X_FRAME_OPTIONS: DENY
+      REGISTRY_HTTP_HEADERS_X_XSS_PROTECTION: 1; mode=block
+    ports:
+      - "5000:5000"
+    volumes:
+      - registry-data:/var/lib/registry
+      - ./config.yml:/etc/docker/registry/config.yml
+    networks:
+      - registry-net
+
+volumes:
+  registry-data:
+
+networks:
+  registry-net:
+    driver: bridge
